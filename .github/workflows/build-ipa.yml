@@ -5,16 +5,20 @@ on:
     branches: [ main ]
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen and ldid
-        run: brew install xcodegen ldid || true
+        run: |
+          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xcodegen.zip && unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen-dist && sudo cp /tmp/xcodegen-dist/xcodegen/bin/xcodegen /usr/local/bin/xcodegen || brew install xcodegen || true
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install ldid || true
+          xcodegen --version
+          command -v ldid
       - name: Generate project
         run: xcodegen generate
       - name: Build unsigned app
         run: |
-          xcodebuild -project CuiKeXiaoPu.xcodeproj -scheme CuiKeXiaoPu -sdk iphoneos -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+          xcodebuild -project CuiKeXiaoPu.xcodeproj -scheme CuiKeXiaoPu -sdk iphoneos -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build
       - name: Fake-sign and package IPA
         run: |
           APP=$(find build -name "*.app" -type d | head -1)
