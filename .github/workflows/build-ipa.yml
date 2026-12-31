@@ -5,16 +5,12 @@ on:
     branches: [ main ]
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ macos-26-intel, macos-26, macos-15, macos-15-intel ]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen and ldid
         run: |
-          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xcodegen.zip && unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen-dist && sudo cp /tmp/xcodegen-dist/xcodegen/bin/xcodegen /usr/local/bin/xcodegen 2>/dev/null || sudo cp /tmp/xcodegen-dist/xcodegen/bin/xcodegen /opt/homebrew/bin/xcodegen || brew install xcodegen || true
+          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/xcodegen.zip && unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen-dist && sudo cp /tmp/xcodegen-dist/xcodegen/bin/xcodegen /usr/local/bin/xcodegen || brew install xcodegen || true
           HOMEBREW_NO_AUTO_UPDATE=1 brew install ldid || true
           xcodegen --version
           command -v ldid
@@ -36,5 +32,5 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: CuiKeXiaoPu-IPA-${{ matrix.os }}
+          name: CuiKeXiaoPu-IPA
           path: CuiKeXiaoPu.ipa
