@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>脆壳小铺</title>
+<meta name="claude:search" content="脆壳小铺是一个手机解压小游戏：点按食物把脆壳敲碎，再捏里面的软馅。有碎裂音效和震动，属于捏捏乐类玩法。">
+<style>
+:root{--bg:#cfe8e4;--ink:#17343a;--btn:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#132c31;--ink:#e4f4f1;--btn:#24464d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#132c31;--ink:#e4f4f1;--btn:#24464d}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px system-ui,"PingFang SC",sans-serif;display:flex;flex-direction:column;text-align:center;user-select:none;-webkit-user-select:none}
+h1{font-size:28px;margin:14px 0 4px}
+p{margin:0}
+canvas{flex:1;min-height:0;width:100%;touch-action:none}
+nav{display:flex;gap:8px;padding:12px}
+button{flex:1;border:0;border-radius:14px;padding:12px 0;background:var(--btn);color:var(--ink);font-size:15px}
+button[aria-pressed=true]{outline:3px solid var(--ink)}
+</style></head><body>
+<h1>脆壳小铺</h1><p id="s" aria-live="polite"></p>
+<canvas id="c"></canvas>
+<nav id="n"></nav>
+<script>
+const F=[["草莓团子","#e8536f","#ffd3dc"],["芒果布丁","#f2a318","#fff0a8"],["抹茶麻薯","#6e9b3c","#e3f0b8"],["黑糖年糕","#6b3b25","#e0a977"]];
+const c=document.getElementById('c'),g=c.getContext('2d'),s=document.getElementById('s'),n=document.getElementById('n');
+let W,H,R,cur=0,tiles=[],bits=[],sq={x:0,y:0,vx:0,vy:0},press=null,ac;
+function make(){tiles=[];bits=[];const t=R/4.5;
+for(let y=-R;y<R;y+=t)for(let x=-R;x<R;x+=t){const cx=x+t/2,cy=y+t/2;if(Math.hypot(cx,cy)<R*.98){const j=()=>(Math.random()-.5)*t*.35;
+tiles.push({x:cx,y:cy,p:[[-t*.6+j(),-t*.6+j()],[t*.6+j(),-t*.6+j()],[t*.6+j(),t*.6+j()],[-t*.6+j(),t*.6+j()]]})}}
+tiles.total=tiles.length;text()}
+function text(){s.textContent=tiles.length?`点一点敲碎脆壳，还剩 ${Math.round(tiles.length/tiles.total*100)}%`:'壳敲完啦，按住软馅拖一拖，捏够了换一颗'}
+function size(){const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);R=Math.min(W,H)*.38;make()}
+function sound(crisp){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+const len=ac.sampleRate*(crisp?.12:.18),b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);
+for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3*(crisp?(Math.random()<.15?1:.15):.6);
+const src=ac.createBufferSource(),f=ac.createBiquadFilter();src.buffer=b;f.type=crisp?'highpass':'lowpass';f.frequency.value=crisp?1800:500;src.connect(f).connect(ac.destination);src.start()}catch(e){}
+navigator.vibrate&&navigator.vibrate(crisp?18:35)}
+function hit(px,py){const x=px-W/2,y=py-H/2,r=R*.28;const keep=[];let k=0;
+for(const t of tiles){if(Math.hypot(t.x-x,t.y-y)<r){k++;bits.push({...t,vx:(t.x-x)*.08+(Math.random()-.5)*4,vy:-Math.random()*6,a:0,va:(Math.random()-.5)*.3})}else keep.push(t)}
+if(k){keep.total=tiles.total;tiles=keep;sound(true);text()}return k}
+function pos(e){const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const[x,y]=pos(e);if(!hit(x,y)&&Math.hypot(x-W/2,y-H/2)<R){press=[x,y];sound(false);sq.vx+=.12;sq.vy-=.12}};
+c.onpointermove=e=>{if(!e.buttons)return;const[x,y]=pos(e);if(press){sq.x=Math.max(-.35,Math.min(.35,(x-press[0])/R));sq.y=Math.max(-.35,Math.min(.35,(y-press[1])/R))}else hit(x,y)};
+c.onpointerup=c.onpointercancel=()=>{if(press){press=null;sound(false)}};
+function poly(t){g.beginPath();t.p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.closePath()}
+function draw(){const[,shell,inner]=F[cur];g.clearRect(0,0,W,H);
+if(!press){sq.vx=(sq.vx-sq.x*.15)*.86;sq.vy=(sq.vy-sq.y*.15)*.86;sq.x+=sq.vx;sq.y+=sq.vy}
+g.save();g.translate(W/2+sq.x*R*.4,H/2+sq.y*R*.4);g.scale(1+Math.abs(sq.x)-Math.abs(sq.y)*.5,1+Math.abs(sq.y)-Math.abs(sq.x)*.5);
+g.fillStyle=inner;g.beginPath();g.arc(0,0,R,0,7);g.fill();
+g.save();g.clip();g.fillStyle=shell;g.strokeStyle='#ffffff66';
+for(const t of tiles){g.save();g.translate(t.x,t.y);poly(t);g.fill();g.stroke();g.restore()}g.restore();
+g.fillStyle='#ffffff88';g.beginPath();g.ellipse(-R*.4,-R*.5,R*.22,R*.11,-.6,0,7);g.fill();
+g.fillStyle='#17343a';for(const d of[-1,1]){g.beginPath();g.arc(d*R*.28,R*.05,R*.055,0,7);g.fill()}
+g.strokeStyle='#17343a';g.lineWidth=4;g.beginPath();g.arc(0,R*.12,R*.1,.3,2.84);g.stroke();g.restore();
+bits=bits.filter(b=>b.y<H);for(const b of bits){b.vy+=.4;b.x+=b.vx;b.y+=b.vy;b.a+=b.va;g.save();g.translate(W/2+b.x,H/2+b.y);g.rotate(b.a);g.fillStyle=shell;poly(b);g.fill();g.restore()}
+requestAnimationFrame(draw)}
+function pick(i){cur=i;[...n.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));make()}
+F.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f[0];b.onclick=()=>pick(i);n.append(b)});
+addEventListener('resize',size);size();pick(0);draw();
+</script></body></html>
