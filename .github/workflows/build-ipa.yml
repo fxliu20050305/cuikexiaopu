@@ -1,0 +1,32 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen and ldid
+        run: brew install xcodegen ldid
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project CuiKeXiaoPu.xcodeproj -scheme CuiKeXiaoPu -sdk iphoneos -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+      - name: Fake-sign and package IPA
+        run: |
+          APP=$(find build -name "*.app" -type d | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          ldid -S"$PWD/CuiKeXiaoPu/entitlements.plist" "$APP/CuiKeXiaoPu"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r CuiKeXiaoPu.ipa Payload
+          ls -lh CuiKeXiaoPu.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CuiKeXiaoPu-IPA
+          path: CuiKeXiaoPu.ipa
